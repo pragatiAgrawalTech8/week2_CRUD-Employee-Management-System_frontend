@@ -297,8 +297,9 @@ modal.addEventListener('click', (event) => {
 
 // ===== TOAST MESSAGE =====
 let toastTimer;
-function showToast(message) {
+function showToast(message, isError = false) {
   toast.textContent = message;
+  toast.classList.toggle('error', isError);   // red for errors, green otherwise
   toast.classList.add('show');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => toast.classList.remove('show'), 3000);
@@ -315,13 +316,20 @@ Object.keys(inputs).forEach((fieldName) => {
 });
 
 // ===== SAVE BUTTON STATE =====
+// ===== SAVE BUTTON STATE =====
+const employeeIdInput = document.getElementById('employee-id');
+
 function setSaving(isSaving) {
+  const isEdit = employeeIdInput.value !== '';   // a filled id means Edit mode
   saveBtn.disabled = isSaving;
   cancelBtn.disabled = isSaving;
-  saveBtn.textContent = isSaving ? 'Saving...' : 'Save Employee';
+  saveBtn.textContent = isSaving
+    ? 'Saving...'
+    : isEdit ? 'Update Employee' : 'Save Employee';
 }
 
 // ===== SUBMIT: validate, then POST to the API =====
+// ===== SUBMIT: validate, then POST (add) or PUT (edit) =====
 employeeForm.addEventListener('submit', async (event) => {
   event.preventDefault();   // stop the page from reloading
   formError.hidden = true;
@@ -346,16 +354,30 @@ employeeForm.addEventListener('submit', async (event) => {
     joinDate: inputs.joinDate.value
   };
 
+  // A filled hidden id means we are editing, an empty one means adding
+  const id = employeeIdInput.value;
+  const isEdit = id !== '';
+  const url = isEdit ? `${API_URL}/${id}` : API_URL;
+  const method = isEdit ? 'PUT' : 'POST';
+
   setSaving(true);
 
   try {
-    const response = await fetch(API_URL, {
-      method: 'POST',
+    const response = await fetch(url, {
+      method,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     });
 
     const data = await response.json().catch(() => ({}));
+
+    // The employee was deleted by someone else while the form was open
+    if (isEdit && response.status === 404) {
+      closeModal();
+      showToast('This employee no longer exists', true);
+      loadEmployees();
+      return;
+    }
 
     if (!response.ok) {
       // The server rejected the data: show its message(s) inside the form
@@ -367,7 +389,7 @@ employeeForm.addEventListener('submit', async (event) => {
 
     // Success
     closeModal();
-    showToast('Employee added successfully');
+    showToast(isEdit ? 'Employee updated successfully' : 'Employee added successfully');
     loadEmployees();   // refresh the table
 
   } catch (error) {
@@ -376,5 +398,60 @@ employeeForm.addEventListener('submit', async (event) => {
     formError.hidden = false;
   } finally {
     setSaving(false);   // runs in every case, so the button never stays stuck
+  }
+});
+
+// ================================================================
+// EDIT EMPLOYEE: open the modal with the existing data
+// ================================================================
+
+// Fetches one employee from the API and fills the form with its values
+async function openEditModal(id, button) {
+  button.disabled = true;   // prevents double clicks while loading
+
+  try {
+    const response = await fetch(`${API_URL}/${id}`);
+
+    // The employee was deleted after the table was loaded
+    if (response.status === 404) {
+      showToast('This employee no longer exists', true);
+      loadEmployees();
+      return;
+    }
+    if (!response.ok) throw new Error('SERVER_ERROR');
+
+    const employee = await response.json();
+
+    // Reset the form, then pre-fill it with the saved values
+    employeeForm.reset();
+    clearFieldStates();
+    employeeIdInput.value = employee._id;
+    inputs.name.value = employee.name;
+    inputs.department.value = employee.department;
+    inputs.role.value = employee.role;
+    inputs.salary.value = employee.salary;
+    // The API sends "2024-01-15T00:00:00.000Z", but <input type="date"> needs "2024-01-15"
+    inputs.joinDate.value = employee.joinDate.slice(0, 10);
+    inputs.joinDate.max = getTodayString();
+
+    modalTitle.textContent = 'Edit Employee';
+    saveBtn.textContent = 'Update Employee';
+    modal.showModal();
+    inputs.name.focus();
+
+  } catch (error) {
+    showToast('Could not load employee details', true);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+// ===== EVENT DELEGATION: one listener handles every Edit button =====
+// Table rows are created by JavaScript, so we listen on the table body
+// and check which button was clicked.
+tableBody.addEventListener('click', (event) => {
+  const editButton = event.target.closest('.btn-edit');
+  if (editButton) {
+    openEditModal(editButton.dataset.id, editButton);
   }
 });
