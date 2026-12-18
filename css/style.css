@@ -404,3 +404,47 @@ body {
     max-width: 420px;
   }
 }
+
+/* ===== DELETE CONFIRMATION MODAL ===== */
+.modal-sm {
+  max-width: 420px;
+}
+
+.confirm-body {
+  text-align: center;
+}
+
+.confirm-icon {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 15px;
+  border-radius: 50%;
+  background: #fee2e2;
+  font-size: 1.8rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.confirm-body h2 {
+  color: var(--dark);
+  margin-bottom: 10px;
+}
+
+.confirm-body p {
+  margin-bottom: 20px;
+}
+
+.confirm-footer {
+  justify-content: center;   /* buttons in the middle */
+}
+
+/* Red button for dangerous actions */
+.btn-danger {
+  background: var(--danger);
+  color: #fff;
+}
+
+.btn-danger:hover {
+  background: #b91c1c;
+}

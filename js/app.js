@@ -449,9 +449,120 @@ async function openEditModal(id, button) {
 // ===== EVENT DELEGATION: one listener handles every Edit button =====
 // Table rows are created by JavaScript, so we listen on the table body
 // and check which button was clicked.
+// ===== EVENT DELEGATION: one listener handles every Edit button =====
 tableBody.addEventListener('click', (event) => {
   const editButton = event.target.closest('.btn-edit');
   if (editButton) {
     openEditModal(editButton.dataset.id, editButton);
+  }
+});
+
+
+// ================================================================
+// DELETE EMPLOYEE: confirmation modal and DELETE request
+// ================================================================
+
+// ===== DOM ELEMENTS (confirmation modal) =====
+const confirmModal = document.getElementById('confirm-modal');
+const deleteName = document.getElementById('delete-name');
+const confirmError = document.getElementById('confirm-error');
+const confirmCancelBtn = document.getElementById('confirm-cancel');
+const confirmDeleteBtn = document.getElementById('confirm-delete');
+
+let pendingDeleteId = null;   // id of the employee waiting for confirmation
+let isDeleting = false;       // true while the DELETE request is running
+
+// ===== OPEN THE CONFIRMATION MODAL =====
+function openDeleteModal(id, name) {
+  pendingDeleteId = id;
+  deleteName.textContent = name;   // textContent is safe: it never runs HTML
+  confirmError.hidden = true;
+  confirmModal.showModal();
+  confirmCancelBtn.focus();        // focus the safe option, so Enter does not delete by mistake
+}
+
+function closeDeleteModal() {
+  confirmModal.close();
+}
+
+// Reset the state whenever the modal closes (button, Esc key, or outside click)
+confirmModal.addEventListener('close', () => {
+  pendingDeleteId = null;
+});
+
+confirmCancelBtn.addEventListener('click', closeDeleteModal);
+
+// Close on outside click, but not while a delete is in progress
+confirmModal.addEventListener('click', (event) => {
+  if (event.target === confirmModal && !isDeleting) closeDeleteModal();
+});
+
+// Block the Esc key while a delete is in progress
+confirmModal.addEventListener('cancel', (event) => {
+  if (isDeleting) event.preventDefault();
+});
+
+// ===== BUTTON STATE WHILE DELETING =====
+function setDeleting(value) {
+  isDeleting = value;
+  confirmDeleteBtn.disabled = value;
+  confirmCancelBtn.disabled = value;
+  confirmDeleteBtn.textContent = value ? 'Deleting...' : 'Yes, Delete';
+}
+
+// ===== CONFIRMED: send the DELETE request =====
+confirmDeleteBtn.addEventListener('click', async () => {
+  if (!pendingDeleteId || isDeleting) return;
+
+  confirmError.hidden = true;
+  setDeleting(true);
+
+  try {
+    const response = await fetch(`${API_URL}/${pendingDeleteId}`, {
+      method: 'DELETE'
+    });
+
+    // Already deleted by someone else: the goal is reached, so just refresh
+    if (response.status === 404) {
+      closeDeleteModal();
+      showToast('This employee was already deleted', true);
+      loadEmployees();
+      return;
+    }
+
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      confirmError.textContent = data.message || 'Could not delete the employee.';
+      confirmError.hidden = false;
+      return;
+    }
+
+    // Success
+    closeDeleteModal();
+    showToast('Employee deleted successfully');
+    loadEmployees();   // refresh the table
+
+  } catch (error) {
+    // fetch() failed: the server is off or the network is down
+    confirmError.textContent = 'Could not connect to the server. Please try again.';
+    confirmError.hidden = false;
+  } finally {
+    setDeleting(false);   // runs in every case, so the buttons never stay stuck
+  }
+});
+
+// ===== EVENT DELEGATION: one listener for both Edit and Delete buttons =====
+tableBody.addEventListener('click', (event) => {
+  const editButton = event.target.closest('.btn-edit');
+  const deleteButton = event.target.closest('.btn-delete');
+
+  if (editButton) {
+    openEditModal(editButton.dataset.id, editButton);
+  }
+
+  if (deleteButton) {
+    // Read the employee's name from the first cell of the same row
+    const name = deleteButton.closest('tr').firstElementChild.textContent;
+    openDeleteModal(deleteButton.dataset.id, name);
   }
 });

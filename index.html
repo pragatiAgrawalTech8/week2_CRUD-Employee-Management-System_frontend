@@ -131,7 +131,25 @@
 
         </form>
     </dialog>
+    <!-- ===== DELETE CONFIRMATION MODAL ===== -->
+    <dialog id="confirm-modal" class="modal modal-sm" aria-labelledby="confirm-title">
+        <div class="confirm-body">
+            <div class="confirm-icon">⚠️</div>
+            <h2 id="confirm-title">Delete Employee?</h2>
+            <p>
+                Are you sure you want to delete <strong id="delete-name"></strong>?
+                This action cannot be undone.
+            </p>
 
+            <!-- Server or network error while deleting -->
+            <p class="form-error" id="confirm-error" role="alert" hidden></p>
+
+            <div class="modal-footer confirm-footer">
+                <button type="button" class="btn btn-secondary" id="confirm-cancel">Cancel</button>
+                <button type="button" class="btn btn-danger" id="confirm-delete">Yes, Delete</button>
+            </div>
+        </div>
+    </dialog>
     <!-- ===== TOAST (small success message) ===== -->
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
     <script src="js/app.js"></script>
