@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Employee Management System</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- ===== HEADER ===== -->
+  <header class="app-header">
+    <div class="container">
+      <h1>Employee<span>MS</span></h1>
+      <p>HR Admin Panel</p>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- ===== TOOLBAR: search + add button ===== -->
+    <section class="toolbar">
+      <input
+        type="search"
+        id="search-input"
+        class="search-input"
+        placeholder="Search by name, department or role..."
+        aria-label="Search employees"
+      >
+      <button type="button" class="btn btn-primary" id="add-btn">+ Add Employee</button>
+    </section>
+
+    <!-- Result count -->
+    <p class="result-count" id="result-count" aria-live="polite"></p>
+
+    <!-- ===== LOADING STATE ===== -->
+    <div class="state-box" id="loading" hidden>
+      <div class="spinner"></div>
+      <p>Loading employees...</p>
+    </div>
+
+    <!-- ===== ERROR STATE ===== -->
+    <div class="state-box error-box" id="error-box" hidden>
+      <p id="error-text"></p>
+      <button type="button" class="btn btn-primary" id="retry-btn">Try Again</button>
+    </div>
+
+    <!-- ===== EMPTY STATE ===== -->
+    <div class="state-box" id="empty-box" hidden>
+      <p>No employees found.</p>
+    </div>
+
+    <!-- ===== TABLE ===== -->
+    <div class="table-wrapper" id="table-wrapper" hidden>
+      <table class="employee-table">
+        <thead>
+          <tr>
+            <!-- data-sort holds the field name that the API understands -->
+            <th data-sort="name" aria-sort="none">Name</th>
+            <th data-sort="department" aria-sort="none">Department</th>
+            <th data-sort="role" aria-sort="none">Role</th>
+            <th data-sort="salary" aria-sort="none">Salary</th>
+            <th data-sort="joinDate" aria-sort="none">Join Date</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="employee-body"></tbody>
+      </table>
+    </div>
+
+  </main>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
