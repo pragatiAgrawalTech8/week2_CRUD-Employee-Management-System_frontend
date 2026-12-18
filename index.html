@@ -1,75 +1,140 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Employee Management System</title>
-  <link rel="stylesheet" href="css/style.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employee Management System</title>
+    <link rel="stylesheet" href="css/style.css">
 </head>
+
 <body>
 
-  <!-- ===== HEADER ===== -->
-  <header class="app-header">
-    <div class="container">
-      <h1>Employee<span>MS</span></h1>
-      <p>HR Admin Panel</p>
-    </div>
-  </header>
+    <!-- ===== HEADER ===== -->
+    <header class="app-header">
+        <div class="container">
+            <h1>Employee<span>MS</span></h1>
+            <p>HR Admin Panel</p>
+        </div>
+    </header>
 
-  <main class="container">
+    <main class="container">
 
-    <!-- ===== TOOLBAR: search + add button ===== -->
-    <section class="toolbar">
-      <input
-        type="search"
-        id="search-input"
-        class="search-input"
-        placeholder="Search by name, department or role..."
-        aria-label="Search employees"
-      >
-      <button type="button" class="btn btn-primary" id="add-btn">+ Add Employee</button>
-    </section>
+        <!-- ===== TOOLBAR: search + add button ===== -->
+        <section class="toolbar">
+            <input type="search" id="search-input" class="search-input"
+                placeholder="Search by name, department or role..." aria-label="Search employees">
+            <button type="button" class="btn btn-primary" id="add-btn">+ Add Employee</button>
+        </section>
 
-    <!-- Result count -->
-    <p class="result-count" id="result-count" aria-live="polite"></p>
+        <!-- Result count -->
+        <p class="result-count" id="result-count" aria-live="polite"></p>
 
-    <!-- ===== LOADING STATE ===== -->
-    <div class="state-box" id="loading" hidden>
-      <div class="spinner"></div>
-      <p>Loading employees...</p>
-    </div>
+        <!-- ===== LOADING STATE ===== -->
+        <div class="state-box" id="loading" hidden>
+            <div class="spinner"></div>
+            <p>Loading employees...</p>
+        </div>
 
-    <!-- ===== ERROR STATE ===== -->
-    <div class="state-box error-box" id="error-box" hidden>
-      <p id="error-text"></p>
-      <button type="button" class="btn btn-primary" id="retry-btn">Try Again</button>
-    </div>
+        <!-- ===== ERROR STATE ===== -->
+        <div class="state-box error-box" id="error-box" hidden>
+            <p id="error-text"></p>
+            <button type="button" class="btn btn-primary" id="retry-btn">Try Again</button>
+        </div>
 
-    <!-- ===== EMPTY STATE ===== -->
-    <div class="state-box" id="empty-box" hidden>
-      <p>No employees found.</p>
-    </div>
+        <!-- ===== EMPTY STATE ===== -->
+        <div class="state-box" id="empty-box" hidden>
+            <p>No employees found.</p>
+        </div>
 
-    <!-- ===== TABLE ===== -->
-    <div class="table-wrapper" id="table-wrapper" hidden>
-      <table class="employee-table">
-        <thead>
-          <tr>
-            <!-- data-sort holds the field name that the API understands -->
-            <th data-sort="name" aria-sort="none">Name</th>
-            <th data-sort="department" aria-sort="none">Department</th>
-            <th data-sort="role" aria-sort="none">Role</th>
-            <th data-sort="salary" aria-sort="none">Salary</th>
-            <th data-sort="joinDate" aria-sort="none">Join Date</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody id="employee-body"></tbody>
-      </table>
-    </div>
+        <!-- ===== TABLE ===== -->
+        <div class="table-wrapper" id="table-wrapper" hidden>
+            <table class="employee-table">
+                <thead>
+                    <tr>
+                        <!-- data-sort holds the field name that the API understands -->
+                        <th data-sort="name" aria-sort="none">Name</th>
+                        <th data-sort="department" aria-sort="none">Department</th>
+                        <th data-sort="role" aria-sort="none">Role</th>
+                        <th data-sort="salary" aria-sort="none">Salary</th>
+                        <th data-sort="joinDate" aria-sort="none">Join Date</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="employee-body"></tbody>
+            </table>
+        </div>
 
-  </main>
+    </main>
+    <!-- ===== ADD / EDIT MODAL (native dialog element) ===== -->
+    <dialog id="employee-modal" class="modal" aria-labelledby="modal-title">
+        <form id="employee-form" novalidate>
 
-  <script src="js/app.js"></script>
+            <div class="modal-header">
+                <h2 id="modal-title">Add Employee</h2>
+                <button type="button" class="modal-close" id="modal-close" aria-label="Close">&times;</button>
+            </div>
+
+            <!-- Empty for a new employee, filled in the Edit step -->
+            <input type="hidden" id="employee-id">
+
+            <div class="form-grid">
+
+                <div class="form-group">
+                    <label for="name">Full Name</label>
+                    <input type="text" id="name" name="name" placeholder="e.g. Karan Mehta" maxlength="100">
+                    <small class="error-msg"></small>
+                </div>
+
+                <div class="form-group">
+                    <label for="department">Department</label>
+                    <select id="department" name="department">
+                        <option value="">Select department</option>
+                        <option>Engineering</option>
+                        <option>Design</option>
+                        <option>Marketing</option>
+                        <option>HR</option>
+                        <option>Finance</option>
+                        <option>Sales</option>
+                        <option>Operations</option>
+                    </select>
+                    <small class="error-msg"></small>
+                </div>
+
+                <div class="form-group">
+                    <label for="role">Role</label>
+                    <input type="text" id="role" name="role" placeholder="e.g. Backend Developer" maxlength="50">
+                    <small class="error-msg"></small>
+                </div>
+
+                <div class="form-group">
+                    <label for="salary">Salary (₹)</label>
+                    <input type="number" id="salary" name="salary" placeholder="e.g. 65000" min="0" step="any">
+                    <small class="error-msg"></small>
+                </div>
+
+                <div class="form-group">
+                    <label for="joinDate">Join Date</label>
+                    <input type="date" id="joinDate" name="joinDate">
+                    <small class="error-msg"></small>
+                </div>
+
+            </div>
+
+            <!-- Errors that come from the server (not from field validation) -->
+            <p class="form-error" id="form-error" role="alert" hidden></p>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="cancel-btn">Cancel</button>
+                <button type="submit" class="btn btn-primary" id="save-btn">Save Employee</button>
+            </div>
+
+        </form>
+    </dialog>
+
+    <!-- ===== TOAST (small success message) ===== -->
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="js/app.js"></script>
 </body>
+
 </html>
